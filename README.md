@@ -1,24 +1,16 @@
 # Time-/Potential-Resolved iR Correction GUI
 
-This is a standalone GUI application for processing tr-EIA or staircase EIS data
-into time-/potential-resolved electrochemical traces with high-frequency
-solution resistance correction.
-
-It is intentionally independent from the tr-EIA pipeline source code. The app
-contains its own input parser, high-frequency `R_u` estimator, plotting tools,
-export path, and Tafel analysis.
+Standalone GUI application for processing tr-EIA or staircase EIS data into
+time-/potential-resolved electrochemical traces with high-frequency solution
+resistance correction.
 
 Author: Weiran Zheng (Guangdong Technion - Israel Institute of Technology)
 
-License: MIT License. This software is intended as open-access supporting
-information for a research publication. If this software supports published
-results, cite the associated paper and retain the author, copyright, and license
-notice when sharing the software.
+License: MIT License. See [LICENSE](LICENSE).
 
 ## Features
 
-- Load `.txt`, `.csv`, `.tsv`, `.asc`, `.ascii`, or VersaStudio-style ASCII
-  files.
+- Load delimited `.txt` or `.csv` EIS tables.
 - Normalize common column names for frequency, impedance, potential, current,
   elapsed time, and segment.
 - Estimate `R_u` from high-frequency impedance. The recommended default is the
@@ -34,10 +26,10 @@ notice when sharing the software.
 - Overlay multiple Y signals on one axis or split them into separate axes.
 - Control visualization figure width and height in inches.
 - Configure marker style and marker size.
-- Use manuscript-style plotting defaults based on the supplied rcParams:
-  Arial-first font preference, inward ticks, 600 dpi export,
-  6.0 pt tick labels, 6.5 pt axis labels, 0.3 pt frame/tick lines, tab10
-  colors, no grid, and formatted labels such as `E / V vs RHE` and `I / mA`.
+- Use manuscript-style plotting defaults: Arial-first font preference, inward
+  ticks, 600 dpi export, 6.0 pt tick labels, 6.5 pt axis labels, 0.3 pt
+  frame/tick lines, tab10 colors, no grid, and formatted labels such as
+  `E / V vs RHE` and `I / mA`.
 - Overlayed signals use separate y-axes with tick/axis-label colors matched to
   the corresponding signal color.
 - Add a custom Y signal from a math equation using variables such as `E_app`,
@@ -49,9 +41,9 @@ notice when sharing the software.
 - Calculate Tafel slopes using uncorrected, high-frequency corrected, manual
   `R_u` potentials.
 
-## Expected Table Columns
+## Expected Input Format
 
-Delimited input tables should contain columns equivalent to:
+Input files must be `.txt` or `.csv` tables containing columns equivalent to:
 
 ```text
 Frequency(Hz), Z Real, Z Imag, E(V), I(A)
@@ -63,26 +55,24 @@ Common variants such as `frequency`, `Zre`, `Zim`, `Potential (V)`,
 segments from frequency resets. If no elapsed-time column is present, the app
 uses segment index as the plotting/order axis.
 
-If magnitude/phase are present instead of real/imaginary impedance, the app will
-try to convert them into `Z Real` and `Z Imag`.
+If magnitude/phase are present instead of real/imaginary impedance, the app
+will try to convert them into `Z Real` and `Z Imag`.
 
-## Run
+## Requirements
 
-From this folder:
+- Python 3.10 or newer
+- Tkinter (included with most Python installers)
+
+## Install and Run
 
 ```bash
+git clone <repository-url>
+cd iR-correction-GUI
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python run_ir_correction_gui.py
-```
-
-For VersaStudio ASCII files that are not simple delimited tables, also install
-the optional parser:
-
-```bash
-python -m pip install -r requirements-optional.txt
 ```
 
 On Windows:
@@ -93,6 +83,17 @@ py -3 -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python run_ir_correction_gui.py
+```
+
+## Repository Layout
+
+```text
+ir_correction_gui.py        GUI application
+ir_correction_analysis.py   Data processing, R_u estimation, plotting, Tafel
+run_ir_correction_gui.py    Entry point
+requirements.txt            Core dependencies
+LICENSE                     MIT License
+README.md                   Documentation
 ```
 
 ## Outputs
@@ -115,3 +116,8 @@ The processed data table includes one row per EIS segment:
 
 Figures can be exported directly as PNG or PDF from the Figure & Visualization
 tab, or saved through the "Export As..." dialog.
+
+## Citation
+
+If this software supports published results, cite the associated paper and retain
+the author, copyright, and license notice when sharing the software.

@@ -56,8 +56,10 @@ from ir_correction_analysis import (
     IRCorrectionSettings,
     POTENTIAL_METHOD_COLUMNS,
     PlotAxisSpec,
+    SUPPORTED_INPUT_SUFFIXES,
     available_potential_methods,
     calculate_tafel_fit,
+    ensure_supported_input_path,
     export_processed_data,
     plot_processed_signals,
     plot_tafel,
@@ -84,6 +86,7 @@ PLOT_EXCLUDED_COLUMNS = {
     "ru_fit_rmse",
 }
 AUTHOR_TEXT = "Weiran Zheng (Guangdong Technion - Israel Institute of Technology)"
+COPYRIGHT_TEXT = "© 2026 Weiran Zheng. MIT License."
 LICENSE_TEXT = (
     "Open-access research software. Recommended license: MIT License. "
     "The MIT License permits reuse, modification, distribution, and inclusion "
@@ -165,18 +168,21 @@ class IRCorrectionApp(tk.Tk):
     def _build_ui(self) -> None:
         header = ttk.Frame(self, padding=(12, 10, 12, 6))
         header.pack(fill="x")
-        ttk.Label(header, text="Time-/Potential-Resolved iR Correction", font=("TkDefaultFont", 16, "bold")).pack(
-            side="left"
+        header.columnconfigure(0, weight=1)
+        ttk.Label(header, text="Time-/Potential-Resolved iR Correction", font=("TkDefaultFont", 16, "bold")).grid(
+            row=0, column=0, sticky="w"
         )
-        ttk.Label(header, text=f"Author: {AUTHOR_TEXT}", foreground="#555").pack(side="left", padx=(14, 0))
-        ttk.Label(header, textvariable=self.status_var).pack(side="right")
+        ttk.Label(header, text=COPYRIGHT_TEXT, foreground="#555").grid(row=0, column=1, sticky="e")
 
         controls = ttk.Frame(self, padding=(12, 0, 12, 10))
         controls.pack(fill="x")
-        ttk.Button(controls, text="Process Data", command=self.process_data).pack(side="left")
-        ttk.Button(controls, text="Export Processed Data", command=self.export_data).pack(side="left", padx=(8, 0))
-        ttk.Button(controls, text="Save Current Figure", command=self.save_current_figure).pack(side="left", padx=(8, 0))
-        ttk.Button(controls, text="Open Output Folder", command=self.open_output_folder).pack(side="left", padx=(8, 0))
+        button_row = ttk.Frame(controls)
+        button_row.pack(side="left")
+        ttk.Button(button_row, text="Process Data", command=self.process_data).pack(side="left")
+        ttk.Button(button_row, text="Export Processed Data", command=self.export_data).pack(side="left", padx=(8, 0))
+        ttk.Button(button_row, text="Save Current Figure", command=self.save_current_figure).pack(side="left", padx=(8, 0))
+        ttk.Button(button_row, text="Open Output Folder", command=self.open_output_folder).pack(side="left", padx=(8, 0))
+        ttk.Label(controls, textvariable=self.status_var).pack(side="right")
 
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(fill="both", expand=True, padx=12, pady=(0, 12))
@@ -210,7 +216,7 @@ class IRCorrectionApp(tk.Tk):
 
     def _build_input_tab(self, parent) -> None:
         files = self._section(parent, "Step 1 - Files", 0)
-        self._entry(files, 0, "Input file", self.input_var, width=80, hint=".txt, .csv, .tsv, .asc, .par, or ASCII EIS table")
+        self._entry(files, 0, "Input file", self.input_var, width=80, hint="Delimited .txt or .csv EIS table")
         ttk.Button(files, text="Browse", command=self.browse_input).grid(row=0, column=3, padx=(8, 0))
         self._entry(files, 1, "Output folder", self.output_var, width=80)
         ttk.Button(files, text="Browse", command=self.browse_output).grid(row=1, column=3, padx=(8, 0))
@@ -581,7 +587,7 @@ class IRCorrectionApp(tk.Tk):
     def browse_input(self) -> None:
         path = filedialog.askopenfilename(
             title="Choose tr-EIA or staircase EIS file",
-            filetypes=[("EIS files", "*.txt *.csv *.tsv *.par *.asc *.ascii"), ("All files", "*.*")],
+            filetypes=[("EIS tables", "*.txt *.csv")],
         )
         if path:
             self.input_var.set(path)
@@ -615,6 +621,12 @@ class IRCorrectionApp(tk.Tk):
         input_path = self.input_var.get().strip()
         if not input_path:
             messagebox.showerror("Missing input", "Choose an input file first.")
+            return
+        try:
+            ensure_supported_input_path(input_path)
+        except (ValueError, FileNotFoundError) as exc:
+            supported = ", ".join(sorted(SUPPORTED_INPUT_SUFFIXES))
+            messagebox.showerror("Invalid input file", f"{exc}\n\nSupported formats: {supported}")
             return
         try:
             settings = self.settings_from_ui()
@@ -900,7 +912,7 @@ class IRCorrectionApp(tk.Tk):
             initialdir=str(output_dir),
             initialfile=default_path.name,
             defaultextension=".csv",
-            filetypes=[("CSV", "*.csv"), ("Tab-delimited text", "*.txt"), ("TSV", "*.tsv")],
+            filetypes=[("CSV", "*.csv"), ("Tab-delimited text", "*.txt")],
         )
         if not path:
             return

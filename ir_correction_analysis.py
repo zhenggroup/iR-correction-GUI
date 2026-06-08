@@ -83,6 +83,19 @@ PLOT_RC = {
     "legend.frameon": False,
 }
 
+SUPPORTED_INPUT_SUFFIXES = {".txt", ".csv"}
+
+
+def ensure_supported_input_path(input_path: str | Path) -> Path:
+    path = Path(input_path).expanduser()
+    if path.suffix.lower() not in SUPPORTED_INPUT_SUFFIXES:
+        supported = ", ".join(sorted(SUPPORTED_INPUT_SUFFIXES))
+        raise ValueError(f"Unsupported input file type: {path.suffix or '(none)'}. Supported formats: {supported}.")
+    if not path.is_file():
+        raise FileNotFoundError(f"Input file not found: {path}")
+    return path
+
+
 TIME_UNIT_FACTORS = {
     "seconds": (1.0, "s"),
     "minutes": (60.0, "min"),
@@ -199,21 +212,6 @@ def read_text_table(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, sep=sep, skiprows=header_index)
 
 
-def read_versa_ascii(path: Path) -> pd.DataFrame:
-    """Use versaparse when available for VersaStudio ASCII exports."""
-    try:
-        import versaparse
-    except ModuleNotFoundError as exc:
-        raise ValueError(
-            "This file does not look like a simple delimited table, and versaparse is not installed. "
-            "Install versaparse or export the data as .txt/.csv with frequency, Zre, Zim, potential, current, and optionally time/segment columns."
-        ) from exc
-
-    experiment = versaparse.VersaData(str(path))
-    experiment.get_segments_list()
-    return experiment.filter_data({"Frequency(Hz)": lambda x: x > 0})
-
-
 def maybe_add_impedance_components(table: pd.DataFrame) -> pd.DataFrame:
     if "Z Real" in table.columns and "Z Imag" in table.columns:
         return table
@@ -288,14 +286,14 @@ def infer_segments(table: pd.DataFrame) -> pd.Series:
 
 
 def read_input_data_table(input_path: str | Path) -> pd.DataFrame:
-    path = Path(input_path)
+    path = ensure_supported_input_path(input_path)
     try:
         return normalize_input_table(read_text_table(path))
-    except Exception as text_error:
-        try:
-            return normalize_input_table(read_versa_ascii(path))
-        except Exception as versa_error:
-            raise ValueError(f"Could not read input file as table or Versa ASCII.\nTable error: {text_error}\nVersa error: {versa_error}") from versa_error
+    except Exception as exc:
+        raise ValueError(
+            "Could not read input file as a delimited .txt or .csv table. "
+            "Expected columns such as frequency, Z Real, Z Imag, E(V), and I(A)."
+        ) from exc
 
 
 def load_eis_table(input_path: str | Path, settings: IRCorrectionSettings) -> pd.DataFrame:
@@ -471,9 +469,9 @@ def time_axis(values: pd.Series, settings: IRCorrectionSettings) -> tuple[pd.Ser
 
 def export_processed_data(processed: pd.DataFrame, output_path: str | Path) -> Path:
     path = Path(output_path)
-    if path.suffix.lower() not in {".csv", ".txt", ".tsv"}:
+    if path.suffix.lower() not in {".csv", ".txt"}:
         path = path.with_suffix(".csv")
-    sep = "\t" if path.suffix.lower() in {".txt", ".tsv"} else ","
+    sep = "\t" if path.suffix.lower() == ".txt" else ","
     path.parent.mkdir(parents=True, exist_ok=True)
     processed.to_csv(path, index=False, sep=sep)
     return path

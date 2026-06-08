@@ -1,1 +1,0 @@
-versaparse @ git+https://github.com/zhenggroup/versaparse.git@4f4a88e125dd62edb8820ef23940a9893b30c37e
